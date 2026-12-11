@@ -1,0 +1,7 @@
+check_name,failures
+malignant behavior code (3),0
+case mapped to a cancer type,0
+survival months not negative,0
+diagnosis year 2015-2019,0
+distant stage has M1,0
+duplicate patient IDs,0

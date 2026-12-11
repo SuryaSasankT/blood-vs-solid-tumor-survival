@@ -1,0 +1,9 @@
+cancer,topography_code,topography_desc,histology_code,histology_desc,behavior,lineage,group
+Breast (female),C50.9,Breast NOS,8500,Infiltrating duct carcinoma,3,Solid,Solid tumor
+Lung and bronchus,C34.9,Lung NOS,8140,Adenocarcinoma NOS,3,Solid,Solid tumor
+Prostate,C61.9,Prostate gland,8140,Adenocarcinoma NOS,3,Solid,Solid tumor
+Colorectal,C18.9,Colon NOS,8140,Adenocarcinoma NOS,3,Solid,Solid tumor
+CLL,C42.1,Bone marrow,9823,Chronic lymphocytic leukemia/small lymphocytic lymphoma,3,Lymphoid,Blood cancer
+Multiple myeloma,C42.1,Bone marrow,9732,Plasma cell myeloma,3,Lymphoid,Blood cancer
+DLBCL,C77.9,Lymph node NOS,9680,Diffuse large B-cell lymphoma NOS,3,Lymphoid,Blood cancer
+CML,C42.1,Bone marrow,9875,Chronic myelogenous leukemia BCR-ABL1 positive,3,Myeloid,Blood cancer
