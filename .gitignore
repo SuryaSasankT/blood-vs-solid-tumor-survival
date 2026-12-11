@@ -5,3 +5,5 @@ outputs/report.html
 outputs/*.duckdb
 __pycache__/
 *.pyc
+.Rhistory
+Rplots.pdf
