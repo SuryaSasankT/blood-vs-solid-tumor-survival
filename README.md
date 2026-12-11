@@ -33,25 +33,49 @@ SEER research microdata require a signed data use agreement, so this project use
 - Chemotherapy in regional breast cancer:
   - The naive all-cause hazard ratio is 0.57, which overstates the benefit because of confounding by age.
   - After matching, the all-cause hazard ratio is 0.85 and the cancer-death hazard ratio is 0.76, close to the true 0.75 built into the data.
+  - Matching is sensitive to the order patients are paired in. Across 50 match orders in the R version, the matched cancer-death hazard ratio ranged from 0.48 to 0.84 (median 0.64), so the 0.76 above is one draw, not a fixed answer.
+- Competing risks (R version): treating other-cause deaths as censored overstates the real 5-year chance of dying of cancer by up to 4.8 percentage points (lung cancer), because many older patients die of something else first.
+
+## R version (`R/`)
+The same analysis in R, plus two methods the Python version does not have. It checks itself against the Python results.
+
+| Script | What it does | Packages |
+|---|---|---|
+| `R/00_load_cases.R` | Reads the case file and applies the same ICD-O-3 classification and data quality checks as `sql/01_classify.sql` | readr, dplyr |
+| `R/01_km_cox.R` | Kaplan-Meier 5-year survival for every SEER benchmark group, Cox model for solid tumors, and a proportional hazards check (Schoenfeld residuals) | survival, survminer |
+| `R/02_propensity_matching.R` | MatchIt 1:1 nearest-neighbor matching on the logit of the propensity score (caliper 0.2 SD), balance table and love plot, Cox hazard ratios with standard errors clustered on matched pairs, and a 50-order stability check | MatchIt, survival |
+| `R/03_competing_risks.R` | Cumulative incidence of cancer death and other-cause death (Aalen-Johansen), and Fine-Gray regression for chemotherapy | cmprsk |
+
+**Results**
+- **Agreement with Python:** Kaplan-Meier 5-year estimates match to within 1e-14 and Cox hazard ratios to within 1e-7 (`outputs/tables/r_km_5yr_vs_python.csv`, `r_cox_all_cause_solid.csv`).
+- **Matching:** age imbalance fell from a standardized mean difference of -0.96 to -0.02 (358 pairs). The matched cancer-death hazard ratio was 0.65 (95% CI 0.46 to 0.92) for this match order. Across 50 orders it ranged from 0.48 to 0.84, median 0.64, and the 95% confidence interval included the true 0.75 in 48 of the 50 (`r_psm_match_order_stability.csv`).
+- **Competing risks:** Kaplan-Meier with other-cause deaths censored estimates net risk, the risk if no one could die of anything else. That is the right comparison for SEER relative survival. The cumulative incidence function gives the crude risk, the real chance a patient dies of their cancer. The gap is largest where patients are older and cancer is deadly, for example lung cancer (distant: 90.2% net vs 85.7% crude at 5 years). It is near zero for localized breast and prostate cancer (`r_competing_risks_5yr.csv`).
+- **Fine-Gray:** for chemotherapy in regional breast cancer, the unadjusted subdistribution hazard ratio for cancer death is 0.83, weaker than the cause-specific 0.75. Treated women were younger and had fewer other-cause deaths, which changes the comparison. After adjusting for age it is 0.71 (`r_chemo_fine_gray.csv`).
+- **Proportional hazards:** the Schoenfeld test flags age (p < 0.001) and cancer type (p = 0.006) in the all-cause Cox model. That is expected here: all-cause hazard mixes a constant cancer hazard with an other-cause hazard that rises with age. The competing-risks models handle the two causes separately.
 
 ## Limitations
 - Data are synthetic. The chemotherapy effect is a built-in methods demonstration, not a clinical finding.
 - AJCC TNM values are simplified and derived from summary stage.
 - Cancer-specific survival approximates net survival and assumes other-cause deaths are independent of cancer deaths.
+- The all-cause Cox model fails the proportional hazards test for age and cancer type (see the R version); hazard ratios are averages over follow-up.
 
 ## How to run
 ```bash
 pip install duckdb pandas numpy scipy matplotlib lifelines scikit-learn
 python src/generate_registry.py
 python src/run_analysis.py
+
+# R version (R 4.3 or later)
+Rscript -e 'install.packages(c("survival", "survminer", "MatchIt", "cmprsk", "ggplot2", "dplyr", "readr"))'
+Rscript R/run_all.R      # reads the same case file; compares with the Python tables, so run Python first
 ```
 
 ## Generated files
-The synthetic case file, charts, and `outputs/report.html` are created by the run commands above and are not committed. Summary tables are in `outputs/tables/`.
+The synthetic case file, charts (including the R charts `outputs/charts/r_*.png`), and `outputs/report.html` are created by the run commands above and are not committed. Summary tables are in `outputs/tables/`.
 
 ## Credits and references
 - Calibration targets: SEER Cancer Stat Facts, National Cancer Institute (seer.cancer.gov/statfacts), 5-year relative survival and stage distribution, 2016-2022. Figures are cited in `data/reference/seer_benchmarks.csv`.
 - Coding systems: ICD-O-3 (World Health Organization) topography and histology codes; SEER Summary Stage; Ann Arbor staging; AJCC TNM.
-- Methods: Kaplan-Meier estimator, Cox proportional hazards model, and propensity score matching with a caliper of 0.2 standard deviations of the logit (a widely used default).
-- Open-source libraries: DuckDB, pandas, NumPy, SciPy, lifelines, scikit-learn, Matplotlib.
+- Methods: Kaplan-Meier estimator, Cox proportional hazards model, propensity score matching with a caliper of 0.2 standard deviations of the logit (a widely used default), cumulative incidence functions (Aalen-Johansen), and Fine-Gray subdistribution hazards regression.
+- Open-source libraries: DuckDB, pandas, NumPy, SciPy, lifelines, scikit-learn, Matplotlib; in R: survival, survminer, MatchIt, cmprsk, ggplot2, dplyr, readr.
 - All code, SQL, and text in this repository are original work.
